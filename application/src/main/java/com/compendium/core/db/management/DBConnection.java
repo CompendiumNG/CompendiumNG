@@ -85,6 +85,14 @@ public class DBConnection {
 	}
 
 	/**
+	 * Returns the type of database this connection is to.
+	 * @return int, one of ICoreConstants.DERBY_DATABASE or ICoreConstants.MYSQL_DATABASE.
+	 */
+	public int getDatabaseType() {
+		return nDatabaseType;
+	}
+
+	/**
 	 * Sets if the connection is busy and if it is, records the current time.
 	 * This will be used by the timedOut method to calculate if the connection is now inactive.
 	 *
