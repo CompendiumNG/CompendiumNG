@@ -103,6 +103,43 @@ public class QueryService extends ClientService implements IQueryService, java.i
 							 java.util.Date dAfterModificationDate 
 							 ) throws SQLException
 	{
+		return searchNode(session, sContextCondition, sViewID, vtSelectedNodeTypes, vtSelectedAuthors,
+							 vtSelectedCodes, sMatchCodesCondition, vKeywords, nMatchKeywordCondition, attrib,
+							 dBeforeCreationDate, dAfterCreationDate, dBeforeModificationDate,
+							 dAfterModificationDate, false);
+	}
+
+	/**
+	 * Returns a Vector of nodes given a keyword
+	 *
+	 * @param PCSession session, the session object for the database to use.
+	 * @param String sContextCondition, context of the search (just the given view, all views, deleted views)
+	 * @param String sViewID, the id of the curernt view.
+	 * @param Vector vtSelectedNodeTypes, a vector of the selected node type to run the search against.
+	 * @param Vector vtSelectedAuthors, a vector of author to run the search against.
+	 * @param Vector vtSelectedCodes, a vector of codes to run the search against.
+	 * @param Vector vKeywords, a vector of keywords to run the search against.
+	 * @param int nMatchKeywordCondition, match all or any keywords.
+	 * @param Vector attrib, match the keywords in the label, detail or both as specified.
+	 * @param java.util.Date beforeCreationDate, the end creation date to run the search against.
+	 * @param java.util.Date afterCreationDate, the start creation date to run the search against.
+	 * @param java.util.Date beforeModificationDate, the end modification date to run the search against.
+	 * @param java.util.Date afterModificationDate, the start modification date to run the search against.
+	 * @param boolean bIgnoreCase, true to match the keywords without regard to case.
+	 *
+	 * @return Vector, of NodeSummary objects resulting from executing the search.
+	 * @exception java.sql.SQLException
+	 */
+	public Vector searchNode(PCSession session, String sContextCondition,
+							 String sViewID, Vector vtSelectedNodeTypes, Vector vtSelectedAuthors,
+							 Vector vtSelectedCodes, int sMatchCodesCondition, Vector vKeywords,
+							 int nMatchKeywordCondition, Vector attrib,
+							 java.util.Date dBeforeCreationDate, java.util.Date dAfterCreationDate,
+							 java.util.Date dBeforeModificationDate,
+							 java.util.Date dAfterModificationDate,
+							 boolean bIgnoreCase
+							 ) throws SQLException
+	{
 		DBConnection dbcon = getDatabaseManager().requestConnection(session.getModelName()) ;
 
 		Vector vtNodes = new Vector(51);
@@ -114,7 +151,7 @@ public class QueryService extends ClientService implements IQueryService, java.i
 									nMatchKeywordCondition, attrib,
 									dBeforeCreationDate, dAfterCreationDate,
 									dBeforeModificationDate,
-									dAfterModificationDate, session.getUserID()); e.hasMoreElements();)
+									dAfterModificationDate, bIgnoreCase, session.getUserID()); e.hasMoreElements();)
 		{
 			 node = (NodeSummary)e.nextElement();
 			 vtNodes.addElement(node);

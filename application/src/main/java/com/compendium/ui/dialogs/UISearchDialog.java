@@ -237,6 +237,9 @@ public class UISearchDialog extends UIDialog implements ActionListener {
 	/** Select to search for keywords on the details field.*/
 	private JCheckBox		cbDetail 			= null;
 
+	/** Select to ignore case when matching keywords.*/
+	private JCheckBox		cbIgnoreCase 		= null;
+
 	/** The list of selected node types to search on.*/
 	private int []			typeSelected		=	new int[15];
 
@@ -456,6 +459,15 @@ public class UISearchDialog extends UIDialog implements ActionListener {
 		panel.add(cbDetail);
 		if (bSavedLookInDetail)
 			cbDetail.setSelected(true);
+
+		cbIgnoreCase = new JCheckBox(LanguageProperties.getString(LanguageProperties.DIALOGS_BUNDLE, "UISearchDialog.ignoreCase")); //$NON-NLS-1$
+		gc.gridy=y;
+		gc.gridx=0;
+		gc.gridwidth=2;
+		y++;
+		gb.setConstraints(cbIgnoreCase, gc);
+		panel.add(cbIgnoreCase);
+		cbIgnoreCase.setSelected(FormatProperties.searchIgnoreCase);
 
 		JSeparator sep = new JSeparator();
 		gc.gridy=y;
@@ -945,6 +957,13 @@ public class UISearchDialog extends UIDialog implements ActionListener {
 			vtAttrib.addElement("NodeDetail.Detail"); //$NON-NLS-1$
 		}
 		
+		boolean bIgnoreCase = cbIgnoreCase.isSelected();
+		if (bIgnoreCase != FormatProperties.searchIgnoreCase) {
+			FormatProperties.searchIgnoreCase = bIgnoreCase;
+			FormatProperties.setFormatProp("searchIgnoreCase", bIgnoreCase ? "true" : "false"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			FormatProperties.saveFormatProps();
+		}
+
 		IModel model = ProjectCompendium.APP.getModel();
 		PCSession session = model.getSession();
 		String author = ""; //$NON-NLS-1$
@@ -986,7 +1005,8 @@ public class UISearchDialog extends UIDialog implements ActionListener {
 															   vtAttrib,
 															   beforeCreationDate, afterCreationDate,
 															   beforeModificationDate,
-															   afterModificationDate
+															   afterModificationDate,
+															   bIgnoreCase
 															   );
 	
 				//close this window only when the search results in nodes

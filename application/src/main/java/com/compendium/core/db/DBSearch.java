@@ -390,6 +390,45 @@ public class DBSearch {
 							 java.util.Date afterModificationDate, 
 							 String userID) throws SQLException
 	{
+		return searchAttribute(dbcon, contextCondition, viewID, vtSelectedNodeTypes, vtSelectedAuthors,
+							 vtSelectedCodes, matchCodesCondition, vKeywords, matchKeywordCondition, attrib,
+							 beforeCreationDate, afterCreationDate, beforeModificationDate,
+							 afterModificationDate, false, userID);
+	}
+
+	/**
+	 *	Searches the node table for nodes that satisfy user query conditions.
+	 *
+	 *	@param DBConnection dbcon com.compendium.core.db.management.DBConnection, the DBConnection object to access the database with.
+	 *	@param contextCondition three choices -- search only in current view or home window
+	 *	/all views/all views and deleted objects -- refer const string definitions above.
+	 *	@param viewID -- only applicable in case of context choice 'current view or home window' contains the viewID
+	 *	@param vtSelectedNodeTypes, a Vector of the node types to search on.
+	 *	@param vtSelectedAuthors, a Vector of the author names to search on.
+	 *	@param vtSelectedCodes, a Vector of the code id to search on.
+	 *	@param matchCodesCondition -- (1) match any (2) match all codes listed
+	 *	@param vKeywords -- a Vector of the keywords to search on
+	 *	@param matchKeywordCondition -- (1) match any (2) match all keywords listed
+	 *  @param attrib, lists whether to match the keyword on the label, detail, or label and detail fields.
+	 *	@param beforeCreationDate java.util.Date , the creation date to search up to.
+	 *	@param afterCreationDate java.util.Date , the creation date to search from.
+	 *	@param beforeModificationDate java.util.Date , the modification date to search up to.
+	 *	@param afterModificationDate java.util.Date , the modification date to search from.
+	 *	@param bIgnoreCase true to match the keywords without regard to case, false for the default case-sensitive match.
+	 *	@return an Enumeration of <code>NodeSummary</code> objects that match the search query.
+	 *	@throws java.sql.SQLException
+	 */
+	public static Enumeration searchAttribute(DBConnection dbcon,
+											  String contextCondition,
+							 String viewID, Vector vtSelectedNodeTypes, Vector vtSelectedAuthors,
+							 Vector vtSelectedCodes, int matchCodesCondition, Vector vKeywords,
+							 int matchKeywordCondition, Vector attrib,
+							 java.util.Date beforeCreationDate, java.util.Date afterCreationDate,
+							 java.util.Date beforeModificationDate,
+							 java.util.Date afterModificationDate, 
+							 boolean bIgnoreCase,
+							 String userID) throws SQLException
+	{
 
 		Vector vAttribFields = new Vector();
 		Connection con = dbcon.getConnection();
@@ -477,10 +516,10 @@ public class DBSearch {
 			if (prevCond)
 				query = query + " AND ";
 			if (matchKeywordCondition == MATCH_ALL) {
-				query = query + matchAttrib(attrib, vKeywords, "AND");
+				query = query + matchAttrib(attrib, vKeywords, "AND", bIgnoreCase);
 			}
 			else if (matchKeywordCondition == MATCH_ANY) {
-				query = query + matchAttrib(attrib, vKeywords, "OR");
+				query = query + matchAttrib(attrib, vKeywords, "OR", bIgnoreCase);
 			}
 			else {
 				throw new SQLException("unknown match condition for Keywords") ;
@@ -631,6 +670,21 @@ public class DBSearch {
 	 * 	@param String, the partial SQL string to search on for the given parameters.
 	 */
 	private static String matchAttrib(Vector vAttrib, Vector vKeywords, String sConjunction) {
+		return matchAttrib(vAttrib, vKeywords, sConjunction, false);
+	}
+
+	/**
+	 *  Method to help generate a partial query for searching a set of attributes (columns) for any of the given keywords.
+	 *  If bIgnoreCase is true, plain text keywords are compared using UPPER() on both the attribute and the keyword.
+	 *  Author and code keywords are never wrapped in UPPER().
+	 *
+	 *  @param attrib, a list of fields to search on.
+	 *	@param vKeywords, a Vector of the keywords to search on.
+	 *  @param sConjunction, whether to perfom and 'AND' or 'OR' search on those fields.
+	 *  @param bIgnoreCase, true to match plain text keywords without regard to case.
+	 * 	@param String, the partial SQL string to search on for the given parameters.
+	 */
+	static String matchAttrib(Vector vAttrib, Vector vKeywords, String sConjunction, boolean bIgnoreCase) {
 
 		boolean firstAttrib = true;
 		boolean firstKeyword = true;
@@ -645,11 +699,11 @@ public class DBSearch {
 		do {
 			String nextAttrib = (String) attrib.nextElement();
 			if (firstAttrib) {
-				partialQuery = partialQuery + " ( " + nextAttrib + " Like " ;
+				partialQuery = partialQuery + " ( ";
 				firstAttrib = false;
 			}
 			else {
-				partialQuery = partialQuery + " " + "OR" + " ( " + nextAttrib + " Like " ;
+				partialQuery = partialQuery + " " + "OR" + " ( ";
 			}
 
 			firstKeyword = true;
@@ -677,11 +731,18 @@ public class DBSearch {
 					sNextKeyword = sNextKeyword.replace("*", "%");
 				}
 				
+				String sComparison = null;
+				if (bIgnoreCase && !isAuthor && !isCode) {
+					sComparison = "UPPER(" + nextAttrib + ") Like UPPER('" + sNextKeyword + "') { ESCAPE '\\' }";
+				} else {
+					sComparison = nextAttrib + " Like '" + sNextKeyword + "' { ESCAPE '\\' }";
+				}
+
 				if (firstKeyword) {
-					partialQuery = partialQuery + "'" + sNextKeyword + "' { ESCAPE '\\' } ";
+					partialQuery = partialQuery + sComparison + " ";
 					firstKeyword = false;
 				} else {
-					partialQuery = partialQuery + " " + sConjunction + " " + nextAttrib + " Like " + "'" + sNextKeyword + "' { ESCAPE '\\' }" ;
+					partialQuery = partialQuery + " " + sConjunction + " " + sComparison ;
 				}
 			} while (keywords.hasMoreElements());
 			partialQuery = partialQuery + " ) ";

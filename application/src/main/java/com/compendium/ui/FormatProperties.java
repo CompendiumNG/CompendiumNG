@@ -77,6 +77,9 @@ public class FormatProperties {
 	/** Is label searching on?.*/
 	public static boolean autoSearchLabel = false;
 
+	/** Should keyword searches ignore case?.*/
+	public static boolean searchIgnoreCase = false;
+
 	/** Is the aerial view on.*/
 	public static boolean aerialView = false;
 
@@ -219,6 +222,10 @@ public class FormatProperties {
 		String searchLabel = getFormatProp("autoSearchLabel"); //$NON-NLS-1$
 		if (searchLabel != null && !searchLabel.equals("")) //$NON-NLS-1$
 			autoSearchLabel = new Boolean(searchLabel).booleanValue();
+
+		String searchIgnore = getFormatProp("searchIgnoreCase"); //$NON-NLS-1$
+		if (searchIgnore != null && !searchIgnore.equals("")) //$NON-NLS-1$
+			searchIgnoreCase = new Boolean(searchIgnore).booleanValue();
 
 		String aerial = getFormatProp("aerialView"); //$NON-NLS-1$
 		if (aerial != null && !aerial.equals("")) //$NON-NLS-1$
