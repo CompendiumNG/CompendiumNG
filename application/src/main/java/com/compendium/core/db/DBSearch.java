@@ -477,10 +477,10 @@ public class DBSearch {
 			if (prevCond)
 				query = query + " AND ";
 			if (matchKeywordCondition == MATCH_ALL) {
-				query = query + matchAttrib(attrib, vKeywords, "AND");
+				query = query + matchAttrib(attrib, vKeywords, "AND", dbcon.getDatabaseType());
 			}
 			else if (matchKeywordCondition == MATCH_ANY) {
-				query = query + matchAttrib(attrib, vKeywords, "OR");
+				query = query + matchAttrib(attrib, vKeywords, "OR", dbcon.getDatabaseType());
 			}
 			else {
 				throw new SQLException("unknown match condition for Keywords") ;
@@ -510,7 +510,7 @@ public class DBSearch {
 
 			vAttribFields.removeAllElements();
 			vAttribFields.addElement("Node.Author");
-			query = query + matchAttrib(vAttribFields, vtSelectedAuthors, "OR");
+			query = query + matchAttrib(vAttribFields, vtSelectedAuthors, "OR", dbcon.getDatabaseType());
 			prevCond = true;
 		}
 
@@ -530,7 +530,7 @@ public class DBSearch {
 			//	query = query + matchAttrib(vAttribFields, vtSelectedCodes, "AND");
 			//}
 			//else if (matchCodesCondition == MATCH_ANY) {
-				query = query + matchAttrib(vAttribFields, vtSelectedCodes, "OR");
+				query = query + matchAttrib(vAttribFields, vtSelectedCodes, "OR", dbcon.getDatabaseType());
 			//}
 			//else {
 			//	throw new SQLException("unknown match condition for Codes") ;
@@ -631,6 +631,28 @@ public class DBSearch {
 	 * 	@param String, the partial SQL string to search on for the given parameters.
 	 */
 	private static String matchAttrib(Vector vAttrib, Vector vKeywords, String sConjunction) {
+		return matchAttrib(vAttrib, vKeywords, sConjunction, ICoreConstants.DERBY_DATABASE);
+	}
+
+	/**
+	 *  Same as the three argument matchAttrib, but aware of the database type.
+	 *  For every database except MySQL each LIKE comparison is followed by the JDBC escape clause
+	 *  { ESCAPE '\' }. For MySQL no escape clause is emitted: backslash is already MySQL's default
+	 *  LIKE escape character, and the literal '\' is not a terminated string there (backslash escapes
+	 *  the closing quote), so the clause makes the query fail with a syntax error (upstream issue #235).
+	 *
+	 *  @param vAttrib, a list of fields to search on.
+	 *  @param vKeywords, a Vector of the keywords to search on.
+	 *  @param sConjunction, whether to perfom and 'AND' or 'OR' search on those fields.
+	 *  @param nDatabaseType, the database type, ICoreConstants.DERBY_DATABASE or ICoreConstants.MYSQL_DATABASE.
+	 *  @return String, the partial SQL string to search on for the given parameters, or null if there is nothing to search.
+	 */
+	static String matchAttrib(Vector vAttrib, Vector vKeywords, String sConjunction, int nDatabaseType) {
+
+		String sEscape = " { ESCAPE '\\' }";
+		if (nDatabaseType == ICoreConstants.MYSQL_DATABASE) {
+			sEscape = "";
+		}
 
 		boolean firstAttrib = true;
 		boolean firstKeyword = true;
@@ -678,10 +700,10 @@ public class DBSearch {
 				}
 				
 				if (firstKeyword) {
-					partialQuery = partialQuery + "'" + sNextKeyword + "' { ESCAPE '\\' } ";
+					partialQuery = partialQuery + "'" + sNextKeyword + "'" + sEscape + " ";
 					firstKeyword = false;
 				} else {
-					partialQuery = partialQuery + " " + sConjunction + " " + nextAttrib + " Like " + "'" + sNextKeyword + "' { ESCAPE '\\' }" ;
+					partialQuery = partialQuery + " " + sConjunction + " " + nextAttrib + " Like " + "'" + sNextKeyword + "'" + sEscape ;
 				}
 			} while (keywords.hasMoreElements());
 			partialQuery = partialQuery + " ) ";
